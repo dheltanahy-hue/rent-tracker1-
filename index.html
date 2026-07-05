@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سيستم إدارة فلوس الإيجار</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #f4f1ec;
+    color: #2c2a26;
+    padding: 16px;
+    padding-bottom: 90px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 20px;
+    margin-bottom: 4px;
+    color: #1f4e3d;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #7a7568;
+    margin-bottom: 16px;
+  }
+  .balance-card {
+    background: linear-gradient(135deg, #1f4e3d, #2d6a52);
+    color: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .balance-label {
+    font-size: 13px;
+    opacity: 0.85;
+  }
+  .balance-value {
+    font-size: 32px;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .stats-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    flex: 1;
+    background: white;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .stat-box.income .stat-value { color: #1f8a4c; }
+  .stat-box.expense .stat-value { color: #c0392b; }
+  .stat-label { font-size: 11px; color: #948f81; }
+  .stat-value { font-size: 17px; font-weight: 700; margin-top: 2px; }
+
+  .tabs {
+    display: flex;
+    background: #eae5da;
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 16px;
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    color: #7a7568;
+  }
+  .tab.active {
+    background: white;
+    color: #1f4e3d;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  form {
+    background: white;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: none;
+  }
+  form.show { display: block; }
+  label {
+    font-size: 12px;
+    color: #7a7568;
+    display: block;
+    margin-bottom: 4px;
+    margin-top: 10px;
+  }
+  label:first-child { margin-top: 0; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #e0dcd2;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fafaf8;
+  }
+  textarea { resize: none; height: 50px; }
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: #1f4e3d;
+    color: white;
+    flex: 1;
+  }
+  .btn-secondary {
+    background: #eae5da;
+    color: #7a7568;
+  }
+  .fab {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1f4e3d;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 14px 28px;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(31,78,61,0.35);
+    max-width: 448px;
+    width: calc(100% - 32px);
+  }
+
+  .entry {
+    background: white;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .entry-info { flex: 1; }
+  .entry-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .entry-meta { font-size: 11px; color: #948f81; }
+  .entry-amount { font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .entry-amount.income { color: #1f8a4c; }
+  .entry-amount.expense { color: #c0392b; }
+  .entry-delete {
+    background: none;
+    border: none;
+    color: #c0392b;
+    font-size: 18px;
+    padding: 0 4px;
+    cursor: pointer;
+    opacity: 0.5;
+  }
+  .empty {
+    text-align: center;
+    color: #948f81;
+    font-size: 13px;
+    padding: 30px 0;
+  }
+  .entry-edit {
+    background: none;
+    border: none;
+    color: #7a7568;
+    font-size: 16px;
+    padding: 0 4px;
+    cursor: pointer;
+    opacity: 0.6;
+  }
+  .bulk-btn {
+    background: #eae5da;
+    color: #1f4e3d;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    border-radius: 12px;
+    padding: 10px 6px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .month-arrow {
+    background: #eae5da;
+    color: #1f4e3d;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .month-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1f4e3d;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-right: 6px;
+  }
+  .badge.income { background: #e3f5ea; color: #1f8a4c; }
+  .badge.expense { background: #fbe9e7; color: #c0392b; }
+  .loading { text-align: center; padding: 40px; color: #948f81; }
+  .stats-section {
+    background: white;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .stats-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1f4e3d;
+    margin-bottom: 10px;
+  }
+  .cat-row {
+    margin-bottom: 10px;
+  }
+  .cat-row-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .cat-name { color: #2c2a26; }
+  .cat-amount { font-weight: 700; color: #c0392b; }
+  .cat-bar-bg {
+    background: #eae5da;
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .cat-bar-fill {
+    background: #c0392b;
+    height: 100%;
+    border-radius: 6px;
+  }
+  .alert-banner {
+    background: #fdecea;
+    border: 1px solid #f5c6c1;
+    color: #8b2e22;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .alert-banner b { display: block; margin-bottom: 4px; }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .compare-table th, .compare-table td {
+    padding: 8px;
+    text-align: center;
+    border-bottom: 1px solid #eae5da;
+  }
+  .compare-table th { color: #7a7568; font-weight: 600; }
+  .month-select-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .month-select-row select {
+    flex: 1;
+  }
+  .export-box {
+    width: 100%;
+    height: 220px;
+    font-family: monospace;
+    font-size: 12px;
+    direction: rtl;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #e0dcd2;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>💰 سيستم إدارة فلوس الإيجار</h1>
+<div class="subtitle">تسجيل واضح لكل قرش داخل وخارج</div>
+
+<div id="loading" class="loading">جارِ التحميل...</div>
+
+<div id="app" style="display:none">
+
+  <div class="balance-card">
+    <div class="balance-label">الرصيد الحالي</div>
+    <div class="balance-value" id="balanceValue">0 جنيه</div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box income">
+      <div class="stat-label">إجمالي الداخل</div>
+      <div class="stat-value" id="totalIncome">0</div>
+    </div>
+    <div class="stat-box expense">
+      <div class="stat-label">إجمالي المصروف</div>
+      <div class="stat-value" id="totalExpense">0</div>
+    </div>
+  </div>
+
+  <div class="month-nav">
+    <button class="month-arrow" onclick="changeMonth(-1)">‹</button>
+    <div class="month-label" id="monthLabel">يوليو 2026</div>
+    <button class="month-arrow" onclick="changeMonth(1)">›</button>
+  </div>
+
+  <div id="alertBanner"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="all">الكل</div>
+    <div class="tab" data-tab="income">الإيجارات</div>
+    <div class="tab" data-tab="expense">المصروفات</div>
+    <div class="tab" data-tab="stats">📊 إحصائيات</div>
+  </div>
+  <div class="tabs">
+    <div class="tab" data-tab="compare">📈 مقارنة شهور</div>
+    <div class="tab" data-tab="export">📤 تصدير كشف</div>
+  </div>
+
+  <div class="bulk-btn" id="bulkBtn" onclick="bulkAddJuly()">+ إضافة دخل الشهر دفعة واحدة (المستأجرين)</div>
+
+  <form id="entryForm">
+    <label>النوع</label>
+    <select id="type" onchange="toggleCategoryField()">
+      <option value="income">إيجار داخل</option>
+      <option value="expense">مصروف</option>
+    </select>
+
+    <div id="categoryField" style="display:none">
+      <label>التصنيف</label>
+      <select id="category" onchange="toggleCustomCategory()">
+        <option value="صيانة">صيانة</option>
+        <option value="كهرباء ومياه وغاز">كهرباء ومياه وغاز</option>
+        <option value="ضرائب ورسوم">ضرائب ورسوم</option>
+        <option value="أثاث وتجهيزات">أثاث وتجهيزات</option>
+        <option value="عمولة/سمسرة">عمولة/سمسرة</option>
+        <option value="شحن رصيد/كريديت">شحن رصيد/كريديت</option>
+        <option value="أخرى">أخرى</option>
+        <option value="__custom__">+ تصنيف جديد...</option>
+      </select>
+      <input type="text" id="customCategory" placeholder="اكتبي اسم التصنيف الجديد" style="display:none; margin-top:8px;" />
+    </div>
+
+    <label>المبلغ (جنيه)</label>
+    <input type="number" id="amount" placeholder="مثال: 3000" />
+
+    <label>الوصف</label>
+    <input type="text" id="title" placeholder="مثال: إيجار شقة العجوزة - شهر 7" />
+
+    <label>ملاحظات (اختياري)</label>
+    <textarea id="notes" placeholder="أي تفاصيل إضافية"></textarea>
+
+    <div class="btn-group">
+      <button type="button" class="btn-secondary" onclick="hideForm()">إلغاء</button>
+      <button type="button" class="btn-primary" id="saveBtn" onclick="saveEntry()">حفظ</button>
+    </div>
+  </form>
+
+  <div id="statsSection" class="stats-section" style="display:none"></div>
+  <div id="compareSection" class="stats-section" style="display:none"></div>
+  <div id="exportSection" class="stats-section" style="display:none"></div>
+
+  <div id="entriesList"></div>
+
+</div>
+
+<button class="fab" onclick="showForm()">+ إضافة حركة جديدة</button>
+
+<script>
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#2c2a26;color:white;padding:10px 18px;border-radius:20px;font-size:13px;z-index:999;max-width:90%;text-align:center;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+
+let entries = [];
+let currentFilter = 'all';
+let editingId = null;
+let currentMonthKey = getMonthKey(new Date());
+let customCategories = new Set();
+
+const arabicMonths = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+function getMonthKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function monthKeyToLabel(key) {
+  const [y, m] = key.split('-').map(Number);
+  return arabicMonths[m - 1] + ' ' + y;
+}
+
+function changeMonth(delta) {
+  const [y, m] = currentMonthKey.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  currentMonthKey = getMonthKey(d);
+  render();
+}
+
+function bulkAddJuly() {
+  const julyEntries = [
+    { title: 'رمضان', amount: 9700 },
+    { title: 'د. رجب', amount: 9200 },
+    { title: 'عمر', amount: 3600 },
+    { title: 'بشمهندس', amount: 9000 },
+    { title: 'مدحت', amount: 9000 },
+    { title: 'معاش بابا', amount: 5200 }
+  ];
+  const [y, m] = currentMonthKey.split('-').map(Number);
+  const now = new Date(y, m - 1, 1).toISOString();
+  julyEntries.forEach(e => {
+    entries.unshift({
+      id: Date.now().toString() + Math.random().toString(36).slice(2,7),
+      type: 'income',
+      amount: e.amount,
+      title: e.title + ' - إيجار ' + monthKeyToLabel(currentMonthKey),
+      notes: '',
+      date: now
+    });
+  });
+  render();
+  showToast('تم إضافة 6 حركات دخل لشهر ' + monthKeyToLabel(currentMonthKey));
+  persistEntries();
+}
+
+async function loadEntries() {
+  try {
+    const raw = localStorage.getItem('rent-entries');
+    entries = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    entries = [];
+  }
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  render();
+}
+
+function persistEntries() {
+  try {
+    localStorage.setItem('rent-entries', JSON.stringify(entries));
+  } catch (e) {
+    showToast('تعذر الحفظ، جربي تسجلي الحركة تاني');
+  }
+}
+
+function toggleCategoryField() {
+  const type = document.getElementById('type').value;
+  document.getElementById('categoryField').style.display = type === 'expense' ? 'block' : 'none';
+}
+
+function toggleCustomCategory() {
+  const val = document.getElementById('category').value;
+  document.getElementById('customCategory').style.display = val === '__custom__' ? 'block' : 'none';
+  if (val === '__custom__') document.getElementById('customCategory').focus();
+}
+
+function addCustomCategoryToSelect(name) {
+  const select = document.getElementById('category');
+  const exists = Array.from(select.options).some(o => o.value === name);
+  if (!exists) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    select.insertBefore(opt, select.querySelector('option[value="__custom__"]'));
+  }
+  customCategories.add(name);
+  try {
+    localStorage.setItem('rent-custom-categories', JSON.stringify(Array.from(customCategories)));
+  } catch (e) {}
+}
+
+async function loadCustomCategories() {
+  try {
+    const raw = localStorage.getItem('rent-custom-categories');
+    const list = raw ? JSON.parse(raw) : [];
+    list.forEach(name => addCustomCategoryToSelect(name));
+  } catch (e) {}
+}
+
+function showForm() {
+  document.getElementById('entryForm').classList.add('show');
+  document.getElementById('amount').focus();
+}
+
+function hideForm() {
+  document.getElementById('entryForm').classList.remove('show');
+  document.getElementById('amount').value = '';
+  document.getElementById('title').value = '';
+  document.getElementById('notes').value = '';
+  document.getElementById('type').value = 'income';
+  document.getElementById('categoryField').style.display = 'none';
+  document.getElementById('customCategory').style.display = 'none';
+  document.getElementById('customCategory').value = '';
+  document.querySelector('.fab').style.display = 'block';
+  document.getElementById('saveBtn').textContent = 'حفظ';
+  editingId = null;
+}
+
+function getSelectedCategory() {
+  const select = document.getElementById('category');
+  if (select.value === '__custom__') {
+    const custom = document.getElementById('customCategory').value.trim();
+    if (custom) {
+      addCustomCategoryToSelect(custom);
+      return custom;
+    }
+    return 'أخرى';
+  }
+  return select.value;
+}
+
+function saveEntry() {
+  const type = document.getElementById('type').value;
+  const amount = parseFloat(document.getElementById('amount').value);
+  const title = document.getElementById('title').value.trim();
+  const notes = document.getElementById('notes').value.trim();
+  const category = type === 'expense' ? getSelectedCategory() : null;
+
+  if (!amount || amount <= 0) {
+    showToast('من فضلك اكتبي مبلغ صحيح');
+    return;
+  }
+  if (!title) {
+    showToast('من فضلك اكتبي وصف للحركة');
+    return;
+  }
+
+  if (editingId) {
+    const idx = entries.findIndex(e => e.id === editingId);
+    if (idx !== -1) {
+      entries[idx] = { ...entries[idx], type, amount, title, notes, category };
+    }
+    editingId = null;
+  } else {
+    const [y, m] = currentMonthKey.split('-').map(Number);
+    const today = new Date();
+    const isCurrentRealMonth = getMonthKey(today) === currentMonthKey;
+    const entryDate = isCurrentRealMonth ? today : new Date(y, m - 1, 1);
+    entries.unshift({
+      id: Date.now().toString(),
+      type,
+      amount,
+      title,
+      notes,
+      category,
+      date: entryDate.toISOString()
+    });
+  }
+
+  hideForm();
+  render();
+  persistEntries();
+}
+
+function editEntry(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  document.getElementById('type').value = e.type;
+  toggleCategoryField();
+  if (e.type === 'expense') {
+    const cat = e.category || 'أخرى';
+    addCustomCategoryToSelect(cat);
+    document.getElementById('category').value = cat;
+    document.getElementById('customCategory').style.display = 'none';
+  }
+  document.getElementById('amount').value = e.amount;
+  document.getElementById('title').value = e.title;
+  document.getElementById('notes').value = e.notes || '';
+  document.getElementById('entryForm').classList.add('show');
+  document.getElementById('saveBtn').textContent = 'حفظ التعديل';
+  document.querySelector('.fab').style.display = 'none';
+  document.getElementById('amount').focus();
+}
+
+function deleteEntry(id) {
+  entries = entries.filter(e => e.id !== id);
+  render();
+  persistEntries();
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function render() {
+  document.getElementById('monthLabel').textContent = monthKeyToLabel(currentMonthKey);
+
+  const monthEntries = entries.filter(e => getMonthKey(new Date(e.date)) === currentMonthKey);
+
+  const totalIncome = monthEntries.filter(e => e.type === 'income').reduce((s, e) => s + e.amount, 0);
+  const totalExpense = monthEntries.filter(e => e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+  const balance = totalIncome - totalExpense;
+
+  document.getElementById('balanceValue').textContent = balance.toLocaleString('ar-EG') + ' جنيه';
+  document.getElementById('totalIncome').textContent = totalIncome.toLocaleString('ar-EG');
+  document.getElementById('totalExpense').textContent = totalExpense.toLocaleString('ar-EG');
+
+  const statsSection = document.getElementById('statsSection');
+  const compareSection = document.getElementById('compareSection');
+  const exportSection = document.getElementById('exportSection');
+  const list = document.getElementById('entriesList');
+  const bulkBtn = document.getElementById('bulkBtn');
+
+  renderTenantAlert(monthEntries);
+
+  statsSection.style.display = 'none';
+  compareSection.style.display = 'none';
+  exportSection.style.display = 'none';
+  list.style.display = 'none';
+  bulkBtn.style.display = 'none';
+
+  if (currentFilter === 'stats') {
+    statsSection.style.display = 'block';
+    renderStats(monthEntries, totalExpense);
+    return;
+  }
+  if (currentFilter === 'compare') {
+    compareSection.style.display = 'block';
+    renderCompare();
+    return;
+  }
+  if (currentFilter === 'export') {
+    exportSection.style.display = 'block';
+    renderExport(monthEntries, totalIncome, totalExpense, balance);
+    return;
+  }
+
+  list.style.display = 'block';
+  bulkBtn.style.display = 'block';
+
+  const filtered = currentFilter === 'all' ? monthEntries : monthEntries.filter(e => e.type === currentFilter);
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">مفيش حركات مسجلة في الشهر ده</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(e => `
+    <div class="entry">
+      <div class="entry-info">
+        <div class="entry-title">
+          <span class="badge ${e.type}">${e.type === 'income' ? 'داخل' : 'مصروف'}</span>
+          ${escapeHtml(e.title)}
+        </div>
+        <div class="entry-meta">${formatDate(e.date)}${e.category ? ' · ' + escapeHtml(e.category) : ''}${e.notes ? ' · ' + escapeHtml(e.notes) : ''}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:4px;">
+        <div class="entry-amount ${e.type}">${e.type === 'income' ? '+' : '-'}${e.amount.toLocaleString('ar-EG')}</div>
+        <button class="entry-edit" onclick="editEntry('${e.id}')">✎</button>
+        <button class="entry-delete" onclick="deleteEntry('${e.id}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function getKnownTenants() {
+  const names = new Set();
+  entries.filter(e => e.type === 'income').forEach(e => {
+    const name = e.title.split(' - ')[0].trim();
+    if (name) names.add(name);
+  });
+  return Array.from(names);
+}
+
+function renderTenantAlert(monthEntries) {
+  const banner = document.getElementById('alertBanner');
+  const todayKey = getMonthKey(new Date());
+  if (currentMonthKey !== todayKey) { banner.innerHTML = ''; return; }
+
+  const known = getKnownTenants();
+  if (known.length === 0) { banner.innerHTML = ''; return; }
+
+  const paidThisMonth = new Set(
+    monthEntries.filter(e => e.type === 'income').map(e => e.title.split(' - ')[0].trim())
+  );
+  const missing = known.filter(n => !paidThisMonth.has(n));
+
+  if (missing.length === 0) { banner.innerHTML = ''; return; }
+
+  banner.innerHTML = `<div class="alert-banner"><b>⚠️ لسه ما دفعوش الشهر ده:</b>${missing.map(escapeHtml).join('، ')}</div>`;
+}
+
+function renderCompare() {
+  const section = document.getElementById('compareSection');
+  const months = Array.from(new Set(entries.map(e => getMonthKey(new Date(e.date))))).sort();
+
+  if (months.length < 1) {
+    section.innerHTML = '<div class="stats-title">مقارنة شهور</div><div class="empty">محتاجة بيانات شهرين على الأقل للمقارنة</div>';
+    return;
+  }
+
+  const options = months.map(m => `<option value="${m}">${monthKeyToLabel(m)}</option>`).join('');
+  const defaultA = months[months.length - 2] || months[0];
+  const defaultB = months[months.length - 1];
+
+  section.innerHTML = `
+    <div class="stats-title">مقارنة بين شهرين</div>
+    <div class="month-select-row">
+      <select id="compareA">${options}</select>
+      <select id="compareB">${options}</select>
+    </div>
+    <div id="compareResult"></div>
+  `;
+  document.getElementById('compareA').value = defaultA;
+  document.getElementById('compareB').value = defaultB;
+  document.getElementById('compareA').addEventListener('change', doCompare);
+  document.getElementById('compareB').addEventListener('change', doCompare);
+  doCompare();
+}
+
+function doCompare() {
+  const a = document.getElementById('compareA').value;
+  const b = document.getElementById('compareB').value;
+  const sumFor = (key, type) => entries.filter(e => getMonthKey(new Date(e.date)) === key && e.type === type).reduce((s, e) => s + e.amount, 0);
+
+  const rows = [
+    ['الدخل', sumFor(a, 'income'), sumFor(b, 'income')],
+    ['المصروف', sumFor(a, 'expense'), sumFor(b, 'expense')],
+  ];
+  const balA = sumFor(a, 'income') - sumFor(a, 'expense');
+  const balB = sumFor(b, 'income') - sumFor(b, 'expense');
+  rows.push(['الرصيد', balA, balB]);
+
+  document.getElementById('compareResult').innerHTML = `
+    <table class="compare-table">
+      <tr><th></th><th>${monthKeyToLabel(a)}</th><th>${monthKeyToLabel(b)}</th></tr>
+      ${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1].toLocaleString('ar-EG')}</td><td>${r[2].toLocaleString('ar-EG')}</td></tr>`).join('')}
+    </table>
+  `;
+}
+
+function renderExport(monthEntries, totalIncome, totalExpense, balance) {
+  const section = document.getElementById('exportSection');
+  const incomeLines = monthEntries.filter(e => e.type === 'income').map(e => `+ ${e.title}: ${e.amount.toLocaleString('ar-EG')} جنيه`);
+  const expenseLines = monthEntries.filter(e => e.type === 'expense').map(e => `- ${e.title} (${e.category || 'أخرى'}): ${e.amount.toLocaleString('ar-EG')} جنيه`);
+
+  const text = [
+    `كشف حساب - ${monthKeyToLabel(currentMonthKey)}`,
+    '',
+    'الدخل:',
+    ...(incomeLines.length ? incomeLines : ['لا يوجد']),
+    '',
+    'المصروفات:',
+    ...(expenseLines.length ? expenseLines : ['لا يوجد']),
+    '',
+    `إجمالي الدخل: ${totalIncome.toLocaleString('ar-EG')} جنيه`,
+    `إجمالي المصروف: ${totalExpense.toLocaleString('ar-EG')} جنيه`,
+    `الرصيد: ${balance.toLocaleString('ar-EG')} جنيه`
+  ].join('\n');
+
+  section.innerHTML = `
+    <div class="stats-title">كشف حساب ${monthKeyToLabel(currentMonthKey)}</div>
+    <textarea class="export-box" readonly id="exportText"></textarea>
+    <div class="btn-group">
+      <button type="button" class="btn-primary" onclick="copyExport()" style="width:100%">نسخ الكشف</button>
+    </div>
+  `;
+  document.getElementById('exportText').value = text;
+}
+
+function copyExport() {
+  const box = document.getElementById('exportText');
+  box.select();
+  box.setSelectionRange(0, 99999);
+  try {
+    document.execCommand('copy');
+    showToast('تم نسخ الكشف ✅');
+  } catch (e) {
+    showToast('حددي النص وانسخيه يدويًا');
+  }
+}
+
+function renderStats(monthEntries, totalExpense) {
+  const statsSection = document.getElementById('statsSection');
+  const expenses = monthEntries.filter(e => e.type === 'expense');
+  const income = monthEntries.filter(e => e.type === 'income');
+
+  const overview = renderOverviewStats(monthEntries, income, expenses, totalExpense);
+
+  if (expenses.length === 0) {
+    statsSection.innerHTML = overview + '<div class="stats-title">تحليل المصروفات</div><div class="empty">مفيش مصروفات مسجلة في الشهر ده</div>';
+    return;
+  }
+
+  const byCategory = {};
+  expenses.forEach(e => {
+    const cat = e.category || 'أخرى';
+    byCategory[cat] = (byCategory[cat] || 0) + e.amount;
+  });
+
+  const sorted = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+  const topCat = sorted[0];
+
+  const topBanner = `<div class="alert-banner" style="background:#fff4e5;border-color:#f5d6a1;color:#8a5a12;">
+    <b>🔝 أكتر بند مصاريف الشهر ده:</b>${escapeHtml(topCat[0])} - ${topCat[1].toLocaleString('ar-EG')} جنيه
+  </div>`;
+
+  const rows = sorted.map(([cat, amount]) => {
+    const pct = totalExpense > 0 ? Math.round((amount / totalExpense) * 100) : 0;
+    return `
+      <div class="cat-row">
+        <div class="cat-row-top">
+          <span class="cat-name">${escapeHtml(cat)}</span>
+          <span class="cat-amount">${amount.toLocaleString('ar-EG')} جنيه (${pct}%)</span>
+        </div>
+        <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  statsSection.innerHTML = `${overview}<div class="stats-title">تحليل المصروفات حسب النوع</div>${topBanner}${rows}`;
+}
+
+function renderOverviewStats(monthEntries, income, expenses, totalExpense) {
+  const totalIncome = income.reduce((s, e) => s + e.amount, 0);
+  const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpense) / totalIncome) * 100) : 0;
+
+  const biggestExpense = expenses.length ? expenses.reduce((max, e) => e.amount > max.amount ? e : max, expenses[0]) : null;
+  const avgExpense = expenses.length ? Math.round(totalExpense / expenses.length) : 0;
+
+  // Compare to previous month
+  const [y, m] = currentMonthKey.split('-').map(Number);
+  const prevKey = getMonthKey(new Date(y, m - 2, 1));
+  const prevExpense = entries.filter(e => getMonthKey(new Date(e.date)) === prevKey && e.type === 'expense').reduce((s, e) => s + e.amount, 0);
+  let trendLine = '';
+  if (prevExpense > 0) {
+    const diffPct = Math.round(((totalExpense - prevExpense) / prevExpense) * 100);
+    const arrow = diffPct > 0 ? '⬆️' : diffPct < 0 ? '⬇️' : '➡️';
+    trendLine = `<div class="cat-row-top"><span class="cat-name">${arrow} مقارنة بالشهر اللي فات</span><span class="cat-amount" style="color:${diffPct > 0 ? '#c0392b' : '#1f8a4c'}">${diffPct > 0 ? '+' : ''}${diffPct}%</span></div>`;
+  }
+
+  return `
+    <div class="stats-title">نظرة عامة</div>
+    <div class="cat-row-top"><span class="cat-name">عدد الحركات</span><span class="cat-amount" style="color:#2c2a26">${monthEntries.length}</span></div>
+    <div class="cat-row-top"><span class="cat-name">نسبة التوفير من الدخل</span><span class="cat-amount" style="color:${savingsRate >= 0 ? '#1f8a4c' : '#c0392b'}">${savingsRate}%</span></div>
+    <div class="cat-row-top"><span class="cat-name">متوسط المصروف للحركة</span><span class="cat-amount" style="color:#2c2a26">${avgExpense.toLocaleString('ar-EG')} جنيه</span></div>
+    ${biggestExpense ? `<div class="cat-row-top"><span class="cat-name">أكبر مصروف مفرد</span><span class="cat-amount">${escapeHtml(biggestExpense.title)} - ${biggestExpense.amount.toLocaleString('ar-EG')}</span></div>` : ''}
+    ${trendLine}
+    <div style="height:14px"></div>
+  `;
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentFilter = tab.dataset.tab;
+    render();
+  });
+});
+
+loadEntries();
+loadCustomCategories();
+</script>
+
+</body>
+</html>
