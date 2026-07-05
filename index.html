@@ -42,6 +42,32 @@
     font-weight: 700;
     margin-top: 4px;
   }
+  .cash-home-box {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .cash-home-label {
+    font-size: 13px;
+    color: #7a7568;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .cash-home-row {
+    display: flex;
+    gap: 8px;
+  }
+  .cash-home-row input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #e0dcd2;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    background: #fafaf8;
+  }
   .stats-row {
     display: flex;
     gap: 10px;
@@ -330,6 +356,14 @@
     <div class="balance-value" id="balanceValue">0 جنيه</div>
   </div>
 
+  <div class="cash-home-box">
+    <div class="cash-home-label">💵 الفلوس الكاش في البيت</div>
+    <div class="cash-home-row">
+      <input type="number" id="cashHomeInput" placeholder="0" />
+      <button type="button" class="btn-primary" style="padding:8px 16px" onclick="saveCashHome()">حفظ</button>
+    </div>
+  </div>
+
   <div class="stats-row">
     <div class="stat-box income">
       <div class="stat-label">إجمالي الداخل</div>
@@ -410,6 +444,23 @@
 <button class="fab" onclick="showForm()">+ إضافة حركة جديدة</button>
 
 <script>
+function saveCashHome() {
+  const val = parseFloat(document.getElementById('cashHomeInput').value) || 0;
+  try {
+    localStorage.setItem('rent-cash-home', String(val));
+    showToast('تم الحفظ ✅');
+  } catch (e) {
+    showToast('تعذر الحفظ');
+  }
+}
+
+function loadCashHome() {
+  try {
+    const val = localStorage.getItem('rent-cash-home');
+    document.getElementById('cashHomeInput').value = val || '';
+  } catch (e) {}
+}
+
 function showToast(msg) {
   let t = document.getElementById('toast');
   if (!t) {
@@ -679,7 +730,7 @@ function render() {
   }
 
   list.style.display = 'block';
-  bulkBtn.style.display = 'block';
+  bulkBtn.style.display = currentFilter === 'expense' ? 'none' : 'block';
 
   const filtered = currentFilter === 'all' ? monthEntries : monthEntries.filter(e => e.type === currentFilter);
 
@@ -910,6 +961,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 
 loadEntries();
 loadCustomCategories();
+loadCashHome();
 </script>
 
 </body>
